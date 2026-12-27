@@ -207,7 +207,15 @@ def crawl(run, limit, logger, origin):
             args=["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] if proxy else [],
         )
         try:
-            context = browser.new_context(accept_downloads=False, service_workers="block")
+            chrome_major_version = browser.version.split(".", 1)[0]
+            context = browser.new_context(
+                accept_downloads=False,
+                service_workers="block",
+                user_agent=(
+                    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                    f"(KHTML, like Gecko) Chrome/{chrome_major_version}.0.0.0 Safari/537.36"
+                ),
+            )
             route_browser_requests(context, proxy, is_internal, is_excluded, logger)
             page = context.new_page()
             page.set_default_timeout(5000)
