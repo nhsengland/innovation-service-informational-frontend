@@ -5,7 +5,7 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     environment:
       - POSTGRES_USER=admin
       - POSTGRES_PASSWORD=admin
@@ -71,6 +71,26 @@ services:
     ports:
       - 9300:9300
       - 9200:9200
+
+  crawler-proxy:
+    image: ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a176e1cc0ba29e3bbe029
+    profiles: [link-checker]
+    ports:
+      - "127.0.0.1:13128:3128"
+    volumes:
+      - ./.docker/link-checker/squid.conf:/etc/squid/squid.conf:ro
+      - ./.scripts/link-checker-squid.rules.conf:/etc/squid/link-checker-rules.conf:ro
+    tmpfs:
+      - /var/log/squid:size=16m,mode=1777
+    networks: [crawler-egress]
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+networks:
+  crawler-egress:
 
 volumes:
   elasticsearch:

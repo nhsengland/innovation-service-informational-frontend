@@ -1,0 +1,99 @@
+{% extends "wagtailadmin/base.html" %}
+{% load wagtailadmin_tags %}
+{% block extra_css %}
+  {{ block.super }}
+  <style>
+    .link-checker-results {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+      grid-auto-rows: 1fr;
+    }
+
+    .link-checker-result {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .link-checker-preview {
+      aspect-ratio: 16 / 9;
+      margin-block-start: auto;
+      overflow: hidden;
+    }
+
+    .link-checker-preview img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .link-checker-screenshot-dialog .w-dialog__box {
+      width: 100%;
+      max-width: 80rem;
+    }
+  </style>
+{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if scan_running %}
+    <script>
+      window.setTimeout(() => window.location.reload(), 2500);
+    </script>
+  {% endif %}
+{% endblock %}
+{% block titletag %}Link checker{% endblock %}
+{% block content %}
+  {% include "wagtailadmin/shared/header.html" with title="Link checker" icon="link" %}
+  <div class="nice-padding">
+    <div class="w-flex w-flex-wrap w-items-center w-gap-4 w-mb-4">
+      <form action="{% url 'link_checker:start' %}" method="post">
+        {% csrf_token %}
+        <button class="button" type="submit"{% if scan_running %} disabled{% endif %}>Run scan</button>
+      </form>
+      {% if runs %}
+        {% dropdown toggle_label="Run history" toggle_icon="arrow-down" toggle_classname="button button-secondary" classname="w-inline-block" %}
+          {% for run in runs %}
+            <a href="{% url 'link_checker:report' run %}"{% if run == selected %} aria-current="page"{% endif %}>{{ run }}</a>
+          {% endfor %}
+        {% enddropdown %}
+      {% endif %}
+    </div>
+    {% if selected %}
+      <p>Run {{ selected }} · <a href="{% url 'link_checker:artifact' selected 'crawl.log' %}">Download log</a></p>
+      {% if report %}
+        {% if report.origin %}<p>Site: {{ report.origin }}</p>{% endif %}
+        <p>{{ report.state }} · {{ report.results|length }} destinations · {{ report.pending }} pending{% if report.external_skipped %} · {{ report.external_skipped }} external skipped{% endif %}</p>
+        {% if report.error %}<p>{{ report.error }}</p>{% endif %}
+        {% for error in report.sitemap_errors %}<p>Sitemap: {{ error }}</p>{% endfor %}
+        <nav class="w-flex w-flex-wrap w-gap-2 w-mb-4" aria-label="Filter results">
+          {% for filter in filters %}
+            <a class="button button-small{% if not filter.active %} button-secondary{% endif %}"
+               href="{{ filter.url }}"{% if filter.active %} aria-current="true"{% endif %}>
+              {{ filter.label }} ({{ filter.count }})
+            </a>
+          {% endfor %}
+        </nav>
+        <ul aria-label="Link results" class="link-checker-results w-grid w-gap-4 w-list-none w-p-0">
+          {% for item in results %}
+            {% include "link_checker/result_card.html" with item=item run=selected card_number=forloop.counter only %}
+          {% empty %}
+            <li>No results match this filter.</li>
+          {% endfor %}
+        </ul>
+      {% elif scan_running %}
+        <section class="w-max-w-4xl" aria-label="Scan progress">
+          <h2 class="w-h4">Scan in progress</h2>
+          <progress class="w-w-full" aria-label="Link scan in progress"></progress>
+          <p>{{ progress.stage|default:"Starting scan" }}</p>
+          {% if progress.checked != None %}
+            <p>{{ progress.checked }} checked · {{ progress.queued }} queued</p>
+          {% endif %}
+          {% if progress.current_url %}<p class="w-overflow-hidden">{{ progress.current_url }}</p>{% endif %}
+          <p>This page refreshes while the scan runs.</p>
+        </section>
+      {% else %}
+        <p>This scan stopped before saving a report.</p>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}

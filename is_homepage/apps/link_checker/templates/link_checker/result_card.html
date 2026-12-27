@@ -1,0 +1,39 @@
+{% load wagtailadmin_tags %}
+<li class="link-checker-result w-flex w-flex-col w-bg-surface-page w-border w-border-solid w-border-border-furniture w-rounded w-p-4">
+  <h2 class="w-h4 w-mt-0 w-mb-1">{{ item.url }}</h2>
+  {% if item.final_url and item.final_url != item.url %}
+    <p>Final URL: {{ item.final_url }}</p>
+  {% endif %}
+  <p><span class="w-status">{{ item.status|default_if_none:"" }} {{ item.outcome }}</span></p>
+  {% if item.reason %}<p>{{ item.reason }}</p>{% endif %}
+  <details class="w-mb-4">
+    <summary>{{ item.references|length }} references</summary>
+    <ul>
+      {% for ref in item.references %}
+        <li>{{ ref.label }} {{ ref.source }}{% if ref.fragment %} #{{ ref.fragment }}{% endif %}{% if ref.anchor_missing %} · Anchor missing{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% if item.capture_note %}<p>{{ item.capture_note }}</p>{% endif %}
+  {% if item.screenshot %}
+    {% url 'link_checker:artifact' run item.screenshot as screenshot_url %}
+    {% with card_number=card_number|stringformat:"s" %}
+      {% with dialog_id="link-screenshot-"|add:card_number %}
+        <button type="button" class="link-checker-preview w-block w-w-full w-p-0 w-border-0 w-bg-transparent w-cursor-pointer"
+                data-a11y-dialog-show="{{ dialog_id }}"
+                aria-label="Enlarge screenshot of {{ item.url }}">
+          <img loading="lazy" src="{{ screenshot_url }}"
+               alt="Screenshot preview of {{ item.url }}">
+        </button>
+        {% dialog id=dialog_id title="Full-page screenshot" subtitle=item.url classname="link-checker-screenshot-dialog" %}
+          <img class="w-w-full" loading="lazy" src="{{ screenshot_url }}"
+               alt="Full-page screenshot of {{ item.url }}">
+        {% enddialog %}
+      {% endwith %}
+    {% endwith %}
+  {% else %}
+    <div class="link-checker-preview w-bg-surface-field w-flex w-items-center w-justify-center">
+      {{ item.screenshot_note|default:"No screenshot for this result" }}
+    </div>
+  {% endif %}
+</li>

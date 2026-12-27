@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "is_homepage.apps.base",
     "is_homepage.apps.base_navigation",
     "is_homepage.apps.base_scheduler",
+    "is_homepage.apps.link_checker",
     "is_homepage.apps.case_studies",
     "is_homepage.apps.contact_us",
     "is_homepage.apps.generic",

@@ -21,3 +21,4 @@ tmp
 
 # Wagtail Media
 .wagtail-media
+.link-audits/
