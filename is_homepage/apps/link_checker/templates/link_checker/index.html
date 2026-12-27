@@ -48,7 +48,7 @@
     <div class="w-flex w-flex-wrap w-items-center w-gap-4 w-mb-4">
       <form action="{% url 'link_checker:start' %}" method="post">
         {% csrf_token %}
-        <button class="button" type="submit"{% if scan_running %} disabled{% endif %}>Run scan</button>
+        <button class="button" type="submit"{% if scan_running or not scan_available %} disabled{% endif %}>Run scan</button>
       </form>
       {% if runs %}
         {% dropdown toggle_label="Run history" toggle_icon="arrow-down" toggle_classname="button button-secondary" classname="w-inline-block" %}
@@ -58,6 +58,7 @@
         {% enddropdown %}
       {% endif %}
     </div>
+    {% if not scan_available %}<p>The Link Checker proxy is unavailable.</p>{% endif %}
     {% if selected %}
       <p>Run {{ selected }} · <a href="{% url 'link_checker:artifact' selected 'crawl.log' %}">Download log</a></p>
       {% if report %}

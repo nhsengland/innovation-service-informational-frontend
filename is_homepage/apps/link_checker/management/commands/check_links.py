@@ -6,6 +6,7 @@ import os
 from django.core.management.base import BaseCommand, CommandError
 
 from ...crawler import http_origin
+from ...runtime import scan_available
 from ...storage import acquire_scan_lock, reserve_run, root, run_path
 from ...worker import scan, supervise
 
@@ -84,6 +85,9 @@ class Command(BaseCommand):
         run = run_path(directory, run_id) if run_id else None
         if run_id and run is None:
             raise CommandError("Run is unavailable")
+
+        if not scan_available():
+            raise CommandError("The Link Checker proxy is unavailable.")
 
         if options["crawl_only"]:
             if run is None:

@@ -200,9 +200,9 @@ scans, `--origin` overrides `LINK_CHECKER_ORIGIN`, which defaults to
 
 ### Link checker on Azure App Service
 
-Keep the existing Python ZIP deployment. Set `LINK_CHECKER_MANAGED_RUNTIME=1`
-in the dev App Service to pilot Chromium and Squid on the same instance as
-Wagtail. Promote the same setting to staging and production after validation.
+Keep the existing Python ZIP deployment. The named dev App Service enables
+the managed Chromium and Squid runtime by default. Override with
+`LINK_CHECKER_MANAGED_RUNTIME`. Staging and production default to disabled.
 The startup script provisions Chromium's headless shell and starts Squid on
 `127.0.0.1:3128`. Wagtail still starts if provisioning fails. Before enabling
 external checks, startup verifies that Squid denies a loopback destination.

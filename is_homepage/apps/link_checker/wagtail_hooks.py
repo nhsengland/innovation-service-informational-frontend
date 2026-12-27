@@ -15,6 +15,7 @@ from wagtail import hooks
 from wagtail.admin import messages
 from wagtail.admin.viewsets.base import ViewSet
 
+from .runtime import scan_available
 from .storage import (
     acquire_scan_lock,
     publish,
@@ -102,7 +103,7 @@ def report_page(request, run=None, result_filter="all"):
         raise Http404
 
     selected = run or (runs[0] if runs else None)
-    context = {"runs": runs, "selected": selected}
+    context = {"runs": runs, "selected": selected, "scan_available": scan_available()}
     if selected:
         run_directory = directory / selected
         latest_scan_running = selected == runs[0] and scan_active(directory)
@@ -143,6 +144,9 @@ def launch_scan(run, origin, lock):
 @require_POST
 @superuser_only
 def start(request):
+    if not scan_available():
+        messages.error(request, "The Link Checker proxy is unavailable.")
+        return redirect("link_checker:index")
     scheme = request.scheme if settings.DEBUG else "https"
     origin = f"{scheme}://{request.get_host()}"
     directory = root()
