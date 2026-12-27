@@ -1,14 +1,16 @@
 import os
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 from urllib.parse import unquote, urldefrag, urljoin, urlsplit, urlunsplit
 from xml.etree import ElementTree
 
-from django.db import DatabaseError
+from django.db import DatabaseError, connections
 from playwright.sync_api import Error, sync_playwright
 from wagtail.models import Page, Site
 
 from .browser import inspect_page
+from .runtime import http_origin
 from .storage import publish
 
 
@@ -16,20 +18,6 @@ ADMIN_AND_AUTH_PATHS = (
     "/admin", "/django-admin", "/login", "/logout", "/signin", "/signout",
     "/transactional/signin", "/transactional/signout", "/transactional/logout",
 )
-
-
-def http_origin(url):
-    """Normalize an HTTP URL to its scheme, host and effective port."""
-    parsed = urlsplit(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username is not None:
-        raise ValueError("The scan requires an HTTP or HTTPS origin without credentials")
-    hostname = parsed.hostname
-    if ":" in hostname:
-        hostname = f"[{hostname}]"
-    port = parsed.port
-    default_port = 443 if parsed.scheme == "https" else 80
-    authority = f"{hostname}:{port}" if port is not None and port != default_port else hostname
-    return urlunsplit((parsed.scheme, authority, "", "", ""))
 
 
 def is_admin_or_auth(url):
@@ -44,6 +32,18 @@ def published_seeds(host, origin):
             url = page.relative_url(site)
             if url:
                 yield urljoin(origin + "/", url)
+
+
+def read_published_seeds(host, origin):
+    """Materialize published URLs in a synchronous thread separate from Playwright."""
+    def read_urls():
+        try:
+            return list(published_seeds(host, origin))
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        return executor.submit(read_urls).result()
 
 
 def enqueue_seeds(page, origin, enqueue, logger):
@@ -76,7 +76,7 @@ def enqueue_seeds(page, origin, enqueue, logger):
     except (Error, ValueError, ElementTree.ParseError) as error:
         logger.warning("Sitemap unavailable: %s", error)
         try:
-            for url in published_seeds(target.hostname, origin):
+            for url in read_published_seeds(target.hostname, origin):
                 enqueue_on_origin(url, "", "Published Wagtail page")
         except DatabaseError:
             logger.exception("Could not load published Wagtail pages")

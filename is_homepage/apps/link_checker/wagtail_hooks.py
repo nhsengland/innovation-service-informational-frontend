@@ -15,7 +15,7 @@ from wagtail import hooks
 from wagtail.admin import messages
 from wagtail.admin.viewsets.base import ViewSet
 
-from .runtime import scan_available
+from .runtime import request_scan_origin, scan_available
 from .storage import (
     acquire_scan_lock,
     publish,
@@ -147,8 +147,11 @@ def start(request):
     if not scan_available():
         messages.error(request, "The Link Checker proxy is unavailable.")
         return redirect("link_checker:index")
-    scheme = request.scheme if settings.DEBUG else "https"
-    origin = f"{scheme}://{request.get_host()}"
+    try:
+        origin = request_scan_origin(request)
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect("link_checker:index")
     directory = root()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     try:
