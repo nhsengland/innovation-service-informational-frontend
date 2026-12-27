@@ -3,10 +3,10 @@ import fcntl
 import logging
 import os
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from ...crawler import http_origin
-from ...runtime import scan_available
+from ...runtime import deployed_scan_origin, http_origin, scan_available
 from ...storage import acquire_scan_lock, reserve_run, root, run_path
 from ...worker import scan, supervise
 
@@ -26,9 +26,11 @@ def _scan_timeout():
 
 
 def _scan_origin(origin):
-    configured_origin = origin or os.environ.get("LINK_CHECKER_ORIGIN") or DEFAULT_ORIGIN
     try:
-        return http_origin(configured_origin)
+        configured_origin = origin or os.environ.get("LINK_CHECKER_ORIGIN")
+        if configured_origin or settings.DEBUG:
+            return http_origin(configured_origin or DEFAULT_ORIGIN)
+        return deployed_scan_origin()
     except ValueError as error:
         raise CommandError(str(error)) from error
 

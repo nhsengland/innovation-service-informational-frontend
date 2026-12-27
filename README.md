@@ -194,9 +194,10 @@ crawler-proxy`, then set `LINK_CHECKER_EGRESS_PROXY=http://127.0.0.1:13128` in
 the local `.env` and restart Django. The Compose proxy is bound to loopback,
 uses a separate Docker network, and disables response caching. External
 destinations are listed but skipped when the proxy is unconfigured.
-Scans started from Wagtail use the current host automatically. For command-line
-scans, `--origin` overrides `LINK_CHECKER_ORIGIN`, which defaults to
-`http://localhost:8000`.
+Local scans started from Wagtail use the current host. In deployed environments,
+scans use `LINK_CHECKER_ORIGIN` or the single concrete HTTPS origin in
+`CSRF_TRUSTED_ORIGINS` configured by Terraform. Command-line scans can override
+this with `--origin`. The local command-line default is `http://localhost:8000`.
 
 ### Link checker on Azure App Service
 
